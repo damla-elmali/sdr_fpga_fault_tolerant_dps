@@ -1,0 +1,4 @@
+yol,hatali_kelime,buyuk_hatali_kelime,kelime,cerceve_bulunan,crc_dogru,cerceve_beklenen,bit_hatasi,bit,ber
+temiz (hatasız FPGA),0,0,1708800,300,299,300,1,163200,6.127450980392157e-06
+A (korumasız),1696905,1531681,1708800,300,32,300,27971,163200,0.17139093137254902
+V (TMR),1680520,1337577,1708800,260,37,300,6436,141440,0.04550339366515837

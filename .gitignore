@@ -7,3 +7,4 @@ hdl/vivado/*.jou
 hdl/vivado/*.log
 *.ghw
 kayitlar/
+data/tb/*/actual_tmr.txt

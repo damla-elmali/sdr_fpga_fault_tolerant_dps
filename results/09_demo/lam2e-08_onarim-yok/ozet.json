@@ -1,0 +1,56 @@
+{
+  "kaynak": "sentetik: 300 paket, Eb/N0 10.0 dB, CFO 6000 Hz, SCO 2.0 ppm",
+  "fpga": "mock",
+  "lam": 2e-08,
+  "onarim": "yok",
+  "bloklar": 27,
+  "atesl_hata": [
+    89,
+    93,
+    77
+  ],
+  "mm": [
+    1665698,
+    1646573,
+    1647958
+  ],
+  "uclu_fark": 1695859,
+  "yollar": [
+    {
+      "yol": "temiz (hatasız FPGA)",
+      "hatali_kelime": 0,
+      "buyuk_hatali_kelime": 0,
+      "kelime": 1708800,
+      "cerceve_bulunan": 300,
+      "crc_dogru": 299,
+      "cerceve_beklenen": 300,
+      "bit_hatasi": 1,
+      "bit": 163200,
+      "ber": 6.127450980392157e-06
+    },
+    {
+      "yol": "A (korumasız)",
+      "hatali_kelime": 1696905,
+      "buyuk_hatali_kelime": 1531681,
+      "kelime": 1708800,
+      "cerceve_bulunan": 300,
+      "crc_dogru": 32,
+      "cerceve_beklenen": 300,
+      "bit_hatasi": 27971,
+      "bit": 163200,
+      "ber": 0.17139093137254902
+    },
+    {
+      "yol": "V (TMR)",
+      "hatali_kelime": 1680520,
+      "buyuk_hatali_kelime": 1337577,
+      "kelime": 1708800,
+      "cerceve_bulunan": 260,
+      "crc_dogru": 37,
+      "cerceve_beklenen": 300,
+      "bit_hatasi": 6436,
+      "bit": 141440,
+      "ber": 0.04550339366515837
+    }
+  ]
+}

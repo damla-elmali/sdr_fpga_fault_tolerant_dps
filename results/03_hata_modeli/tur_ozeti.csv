@@ -1,0 +1,5 @@
+hedef,bit_sayisi,yazmac,genislik,maskelenen_orani,etkilenen_kelime_ort,etkilenen_kelime_max,cikis_hata_max_lsb,sure_formul
+delay,1040,65,16,0.194,13.0,33,6038,N - ceil(j/2) = 1..33
+coef,528,33,16,0.0,196.9,241,13266,onarıma kadar (süreğen)
+prod,1056,33,32,0.455,1.0,1,33872,1
+out,16,1,16,0.0,1.0,1,32768,1

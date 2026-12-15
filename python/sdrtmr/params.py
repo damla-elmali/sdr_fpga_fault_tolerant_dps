@@ -52,7 +52,7 @@ PAYLOAD_BYTES = 64
 HEADER_BITS = 16        # 16 bit paket sıra numarası
 CRC_BITS = 16           # CRC-16-CCITT
 GAP_SAMPLES = 256       # paketler arası boşluk (sıfır örnek)
-BLOCK_SAMPLES = 65536   # PC -> FPGA blok boyu (karmaşık örnek)
+BLOCK_SAMPLES = 65536   # PC -> FPGA blok boyu (I/Q aralanmış KELİME; = 32768 karmaşık örnek)
 
 # ---------------------------------------------------------------- PYNQ bağlantısı
 PYNQ_DEFAULT_IP = "192.168.2.99"

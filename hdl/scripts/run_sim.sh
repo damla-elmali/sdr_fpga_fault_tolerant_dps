@@ -6,6 +6,7 @@
 #     python python/05_hdl_test_vektorleri.py     # önce test vektörleri
 #     bash hdl/scripts/run_sim.sh                  # sonra simülasyon
 # İsteğe bağlı: bash hdl/scripts/run_sim.sh --wave   (tekil durum için GTKWave dalga dosyası)
+#              bash hdl/scripts/run_sim.sh --only data/tb/d2_rtl   (yalnız bu klasörü tb_fir_tmr ile)
 #
 # Gereksinim: GHDL >= 3 (Linux: apt install ghdl; Windows: GHDL release zip veya WSL)
 # Her testbench sonunda "SONUC: BASARILI" yazmalıdır. Herhangi biri başarısızsa
@@ -37,6 +38,10 @@ run() {   # $1 = testbench, $2 = durum klasörü, $3.. ek argümanlar (ör. --wa
         echo "   !!! BAŞARISIZ: $tb $dir"; fail=1
     fi
 }
+if [[ "${1:-}" == "--only" ]]; then
+    run tb_fir_tmr "$2"
+    exit $fail
+fi
 WAVE=()
 if [[ "${1:-}" == "--wave" ]]; then WAVE=(--wave=$W/tekil.ghw); fi
 run tb_fir_tmr data/tb/hatasiz
