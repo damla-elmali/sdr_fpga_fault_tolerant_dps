@@ -1,0 +1,8 @@
+build/
+__pycache__/
+*.pyc
+.Xil/
+hdl/vivado/out/
+hdl/vivado/*.jou
+hdl/vivado/*.log
+*.ghw

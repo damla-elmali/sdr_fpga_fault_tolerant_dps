@@ -1,0 +1,11 @@
+olcum,deger
+MER_kayan_nokta_dB,35.17
+MER_sabit_nokta_dB,35.19
+cikis_tepe_dBFS,-12.83
+CFO12kHz_kayip_dB_Rs62500,0.923
+CFO12kHz_kayip_dB_Rs125000,0.252
+CFO12kHz_kayip_dB_Rs250000,0.065
+CFO12kHz_kayip_dB_Rs500000,0.016
+kubik_aradeger_MER_dB_sps2,28.18
+kubik_aradeger_MER_dB_sps4,36.24
+kubik_aradeger_MER_dB_sps8,36.21

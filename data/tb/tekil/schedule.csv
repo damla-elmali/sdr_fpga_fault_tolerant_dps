@@ -1,0 +1,11 @@
+module,t0,target,index,bit
+A,400,delay,0,15
+A,900,delay,37,9
+A,1500,prod,16,30
+A,2100,out,0,14
+A,2600,coef,16,13
+B,700,delay,64,15
+B,1800,prod,0,31
+B,3200,coef,5,15
+C,1200,out,0,15
+C,2400,delay,20,12

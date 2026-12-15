@@ -1,0 +1,7 @@
+tasarim,LUT,FF,DSP,BRAM36,CARRY4
+Tek FIR (enjeksiyonsuz),661,1266,33,0.0,168
+Tek FIR (enjeksiyonlu),3931,3986,33,0.0,328
+TMR (enjeksiyonsuz),2064,3798,99,0.0,504
+TMR (enjeksiyonlu),13374,11958,99,0.0,984
+Üst modül AXI + TMR + enjeksiyon,20843,12432,99,0.0,1060
+XC7Z020 toplam,53200,106400,220,140,13300
