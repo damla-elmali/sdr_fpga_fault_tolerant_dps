@@ -6,3 +6,4 @@ hdl/vivado/out/
 hdl/vivado/*.jou
 hdl/vivado/*.log
 *.ghw
+kayitlar/

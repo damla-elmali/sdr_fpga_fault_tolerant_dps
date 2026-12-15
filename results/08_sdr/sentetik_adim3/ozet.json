@@ -1,0 +1,26 @@
+{
+  "kayit": "sentetik_adim3",
+  "adim": 3,
+  "kaynak": "sentetik",
+  "fpga": "mock",
+  "sure_s": 1.0,
+  "tepe": 0.4084407389163971,
+  "cerceve_beklenen": 351,
+  "cerceve_bulunan": 350,
+  "crc_dogru": 350,
+  "bit_hatasi": 0,
+  "bit": 190400,
+  "ber": 0.0,
+  "ber_teorik_kestirilen_ebn0": 1.8610282576245474e-65,
+  "per": 0.0031999999999999806,
+  "cfo_hz": 4900.938910366143,
+  "cfo_ppm": 2.0003832287208745,
+  "sco_ppm": 1.9985992308993907,
+  "ebn0_db": 21.622315877728447,
+  "asm_hatasi_ort": 0.0,
+  "gercek": {
+    "ebn0_db": 22,
+    "cfo_hz": 4900,
+    "sco_ppm": 2.0
+  }
+}

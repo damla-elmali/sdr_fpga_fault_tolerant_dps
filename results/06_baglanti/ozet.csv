@@ -1,0 +1,8 @@
+test,sonuc,ayrinti
+T1 bilgi,GECTI,"{'n_taps': 33, 'n_ch': 2, 'tmr': True, 'inj': True, 'version': 1, 'backend': 'model'}"
+T2 yankı,GECTI,"SHA-256 eşleşti; en büyük blokta gidiş-dönüş 713.6 MB/s"
+T3 dürtü,GECTI,"I çıkışı = katsayılar (±1 LSB), Q = 0, 33 sembol sonrası 0"
+T4 bit-doğru,GECTI,"22784 kelime x 4 çıkış, 0 fark; sayaçlar {'samples': 22794, 'mm': [0, 0, 0], 'triple': 0, 'fired': [0, 0, 0]}"
+T5 enjeksiyon,GECTI,"0 fark; ateşlenen [5, 3, 2]; hatalı kelime: A=20228, V=18960"
+T6 süreğenlik,GECTI,"onarım öncesi mm=[21999, 22459, 22007], onarım sonrası mm=[0, 0, 0]"
+T7 bloklama,GECTI,"427200 I/Q örneği, 14 blok, 0.32 s (1.32 MS/s uçtan uca)"

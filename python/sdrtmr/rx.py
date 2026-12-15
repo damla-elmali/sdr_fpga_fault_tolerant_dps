@@ -142,3 +142,43 @@ def score(frames, tx_frames_bits):
     missed = len(tx_frames_bits) - len(used)
     return {"bit_errors": bit_err, "bits": len(frames) * (NF - NK), "crc_ok": crc_ok,
             "frames_rx": len(frames), "frames_tx": len(tx_frames_bits), "missed": missed}
+
+
+def receive_long(i_mf, q_mf, chunk=32768, sps=P.SPS):
+    """Uzun kayıtlar için receive(): kaydı örtüşmeli parçalara böler.
+
+    Neden?  İki ayrı USRP'nin saat farkı (SCO, ~1-4 ppm) yüzünden örnekleme anı kayar:
+    4 ppm'de 1 saniyede 4 örnek = 1 sembol! receive() tüm girdi için TEK bir zamanlama
+    kestirimi (tau) yaptığından uzun kayıtta yanılır. 32768 örneklik parçada kayma
+    4 ppm x 32768 = 0.13 örnek, ihmal edilebilir. Her parçada tau ve kaba CFO yeniden kestirilir.
+
+    Örtüşme > bir çerçeve uzunluğu olduğundan her çerçeve en az bir parçanın içinde tam olarak
+    bulunur; parçanın "kendi" bölgesinde (ilk `step` örnek) başlayan çerçeveler alınır, böylece
+    hiçbir çerçeve iki kez sayılmaz.
+    Döndürür: (frames, diag)  diag = {"chunks": [(başlangıç, tau, cfo_hz), ...]}
+              her çerçevede ek olarak "sample" = kayıttaki başlangıç örneği.
+    """
+    n = len(i_mf)
+    ovl = (NF + NK) * sps + 64
+    step = chunk - ovl
+    frames, chunks = [], []
+    lo = 0
+    while lo < n:
+        hi = min(n, lo + chunk)
+        fr, d = receive(i_mf[lo:hi], q_mf[lo:hi], sps)
+        chunks.append((lo, float(d["tau"]), float(d["cfo_hz"])))
+        for f in fr:
+            p = d["tau"] + f["k0"] * sps
+            if p < step or hi == n:
+                f["sample"] = lo + p
+                # Parça sınırında, önsözünün başı önceki parçada kalan bir çerçeve iki kez (biri
+                # kaymış) bulunabilir: aynı yerdeki iki adaydan ASM'si daha az hatalı olanı tut.
+                if frames and f["sample"] - frames[-1]["sample"] < NF * sps // 2:
+                    if f["asm_errors"] < frames[-1]["asm_errors"]:
+                        frames[-1] = f
+                    continue
+                frames.append(f)
+        if hi == n:
+            break
+        lo += step
+    return frames, {"chunks": chunks}
