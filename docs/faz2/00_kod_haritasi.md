@@ -25,7 +25,8 @@ FPGA'nın görevi **alıcının eşleşmiş filtresidir** (33 katsayılı RRC FI
 | `docs/faz2/` | Bu belgeler: her adımın nedeni, yöntemi, komutu, beklenen çıktısı | elle |
 | `python/sdrtmr/` | Ortak Python kütüphanesi (parametreler, model, verici, alıcı, bağlantı) | elle |
 | `python/0X_*.py`, `python/10_*.py` | Numaralı deney/üretim betikleri (sırayla çalıştırılır) | elle |
-| `python/sdr/` | USRP betikleri (adım 1–4) ve kayıt analizi | elle |
+| `matlab/sdr/` | **USRP betikleri (MATLAB, iki ayrı USRP)**: Uydu A verici, Uydu B alıcı, kayıt analizi, sentetik kayıt, öz-sınama | elle |
+| `python/sdr/` | Kayıt analizi (eşleşmiş filtre gerçek FPGA'da), sentetik kayıt, ortak kayıt biçimi | elle |
 | `hdl/src/` | Sentezlenen VHDL (FIR çekirdeği, TMR, AXI sarmalayıcı) | elle (yalnız `fir_pkg.vhd` **üretilir**) |
 | `hdl/tb/` | VHDL testbench'leri | elle |
 | `hdl/scripts/run_sim.sh` | GHDL ile bütün testbench'leri çalıştırır | elle |
@@ -68,10 +69,20 @@ FPGA'nın görevi **alıcının eşleşmiş filtresidir** (33 katsayılı RRC FI
 | `07b_vivado_rapor_oku.py` | Vivado raporlarını tabloya çevirir (Vivado'dan sonra) | 06 |
 | `08_uctan_uca_demo.py` | Uçtan uca demo: sensör → kanal/SDR → FPGA → RX → sensör | 09 |
 | `10_lambda_taramasi.py` | Gelişmiş: λ taraması, TMR ve onarımın etkisi | 10 |
-| `sdr/sentetik_kayit.py` | USRP olmadan adım 1–4 benzeri kayıtlar | 08 |
-| `sdr/adim1_2_tek_sdr.py` | Adım 1 (tek cihaz, kablo) ve Adım 2 (tek cihaz, anten) | 08 |
-| `sdr/adim3_4_tx.py`, `sdr/adim3_4_rx.py` | Adım 3 (iki cihaz, kablo) ve Adım 4 (iki cihaz, anten) | 08 |
-| `sdr/analiz.py` | Kayıt → spektrum, takımyıldız, göz, CFO, SCO, Eb/N0, BER, PER | 08 |
+| `sdr/sentetik_kayit.py` | USRP olmadan adım 1–3 benzeri kayıtlar | 08 |
+| `sdr/analiz.py` | Kayıt → spektrum, takımyıldız, göz, CFO, SCO, Eb/N0, BER, PER (`--fpga tcp:…` ile MF gerçek FPGA'da) | 08 |
+| `sdr/ortak.py` | Kayıt biçimi (`.npy` + `.json`), `tx_reference()`: gönderilen çerçeveler | 08 |
+
+**MATLAB (`matlab/sdr/`, USRP'leri süren taraf):**
+
+| Dosya | Görev | Belge |
+|---|---|---|
+| `sdr_kurulum_kontrol.m` | Araç kutusu / destek paketi / `findsdru` kontrolü | 08 |
+| `uydu_a_verici.m` | Uydu A: USRP-A'dan BPSK sensör paketlerini sürekli gönderir | 08 |
+| `uydu_b_alici.m` | Uydu B: USRP-B'den ham I/Q kaydı (adım 1: kablo + 30 dB, 2: anten, 3: BER taraması) | 08 |
+| `sdr_analiz.m` | Kayıt → bit-doğru MF → alıcı → CFO, SCO, Eb/N0, BER, grafikler | 08 |
+| `sentetik_kayit.m`, `sdr_oz_test.m` | Donanımsız kayıt ve öz-sınama (GEÇTİ/KALDI) | 08 |
+| `lib/` | Python kütüphanesinin MATLAB karşılıkları (parametre, çerçeve, RRC, alıcı, `.npy` okuma/yazma, USRP ayarı) | 08 |
 
 ## 5. VHDL
 

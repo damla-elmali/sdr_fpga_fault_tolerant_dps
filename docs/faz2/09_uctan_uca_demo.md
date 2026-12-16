@@ -26,7 +26,7 @@ python 08_uctan_uca_demo.py                                  # sentetik kanal + 
 python 08_uctan_uca_demo.py --onarim yok                     # onarımsız
 python 08_uctan_uca_demo.py --lam 2e-8                       # daha yoğun radyasyon
 python 08_uctan_uca_demo.py --fpga tcp:192.168.2.99          # gerçek PYNQ-Z1 (+ model ile birebir kontrol)
-python 08_uctan_uca_demo.py --kayit ../kayitlar/adim4_<...>  # gerçek SDR kaydı
+python 08_uctan_uca_demo.py --kayit ../kayitlar/adim2_<...>  # gerçek SDR kaydı (MATLAB uydu_b_alici.m)
 ```
 Seçenekler: `--ebn0 --cfo --sco --paket` (sentetik kanal), `--lam` (SEU olasılığı / bit / kelime), `--onarim blok|yok`, `--etiket`.
 
@@ -61,9 +61,9 @@ Grafikler:
 
 1. **Kart:** `sudo python3 pynq_server.py` (07).
 2. **Bağlantı testi:** `python 06_baglanti_testi.py --fpga tcp:192.168.2.99` → 7/7 GEÇTİ.
-3. **SDR kaydı (Adım 4):** TX bilgisayarında `adim3_4_tx.py`, RX'te `adim3_4_rx.py --adim 4 --sure 3` (08).
-4. **Kaydın analizi:** `python sdr/analiz.py kayitlar/adim4_<...> --fpga tcp:192.168.2.99` → spektrum, takımyıldız, CFO, SCO.
-5. **Demo:** `python 08_uctan_uca_demo.py --kayit ../kayitlar/adim4_<...> --fpga tcp:192.168.2.99`
+3. **SDR kaydı (Adım 2, iki ayrı USRP, antenli):** Uydu A'nın PC'sinde MATLAB'da `uydu_a_verici('Seri','<A>','Kazanc',75)`, Uydu B'nin PC'sinde `uydu_b_alici('Adim',2,'Seri','<B>','Kazanc',45,'Sure',3)` (08).
+4. **Kaydın analizi:** `python sdr/analiz.py ../kayitlar/adim2_<...> --fpga tcp:192.168.2.99` → spektrum, takımyıldız, CFO, SCO (MATLAB'da aynı analiz: `sdr_analiz('adim2_<...>')`).
+5. **Demo:** `python 08_uctan_uca_demo.py --kayit ../kayitlar/adim2_<...> --fpga tcp:192.168.2.99`
    Ekranda "Donanım == bit-doğru model: EVET" satırı, kartın sonucunun modelle her kelimede aynı olduğunu kanıtlar. Sonra A/V tablosu ve `sensor.png`.
 6. İsteğe bağlı canlı karşılaştırma: aynı komutu `--onarim yok` ile tekrar çalıştırın ve farkı gösterin.
 

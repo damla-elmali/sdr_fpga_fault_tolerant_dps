@@ -4,23 +4,23 @@
   "kaynak": "sentetik",
   "fpga": "mock",
   "sure_s": 1.0,
-  "tepe": 0.5213813185691833,
+  "tepe": 0.530375063419342,
   "cerceve_beklenen": 351,
   "cerceve_bulunan": 351,
   "crc_dogru": 351,
   "bit_hatasi": 0,
   "bit": 190944,
   "ber": 0.0,
-  "ber_teorik_kestirilen_ebn0": 1.0000123584261765e-12,
+  "ber_teorik_kestirilen_ebn0": 1.3309152455951716e-12,
   "per": 0.00035200000000001896,
-  "cfo_hz": 28.621984051109838,
-  "cfo_ppm": 0.01168244246984075,
-  "sco_ppm": 0.0034771501021311027,
-  "ebn0_db": 13.934342623154013,
+  "cfo_hz": 5145.11689979985,
+  "cfo_ppm": 2.1000477142040204,
+  "sco_ppm": 2.0976485155058144,
+  "ebn0_db": 13.884848926945114,
   "asm_hatasi_ort": 0.0,
   "gercek": {
     "ebn0_db": 14,
-    "cfo_hz": 30,
-    "sco_ppm": 0.0
+    "cfo_hz": 5145,
+    "sco_ppm": 2.1
   }
 }
