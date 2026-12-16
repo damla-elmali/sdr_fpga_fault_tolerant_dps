@@ -6,7 +6,7 @@
   cd python
   python 08_uctan_uca_demo.py                                   # sentetik kanal, sahte kart (her yerde çalışır)
   python 08_uctan_uca_demo.py --fpga tcp:192.168.2.99           # gerçek PYNQ-Z1
-  python 08_uctan_uca_demo.py --kayit ../kayitlar/adim4_...     # gerçek SDR kaydı (adim3_4_rx.py ile alınmış)
+  python 08_uctan_uca_demo.py --kayit ../kayitlar/adim2_...     # gerçek SDR kaydı (MATLAB uydu_b_alici.m ile)
   python 08_uctan_uca_demo.py --lam 5e-8 --onarim yok           # daha yoğun radyasyon, katsayı onarımı kapalı
 Üretir:  results/09_demo/<etiket>/ozet.csv, sensor.png, blok_hatalari.png, ozet.json
 Açıklama: docs/faz2/09_uctan_uca_demo.md
@@ -62,12 +62,12 @@ rng = np.random.default_rng(a.seed)
 
 # 1) Kaynak -------------------------------------------------------------------------------------
 if a.kayit:
-    from ortak import load_capture, tx_waveform
+    from ortak import load_capture, tx_reference
     from analiz import to_int16
     iq, meta, base = load_capture(a.kayit)
     i16, q16 = to_int16(iq)
-    _, tx_frames = tx_waveform(meta.get("tx_n_frames", 16), meta.get("tx_seed", 2026))
-    _, tx_data, tx_payloads = tx.make_sensor_frames(meta.get("tx_n_frames", 16), seed=meta.get("tx_seed", 2026))
+    # gönderilenler: .json'daki "tx_cerceveler_hex" (MATLAB vericisi) veya tohumdan (Python)
+    _, tx_frames, tx_data, tx_payloads = tx_reference(meta)
     src = f"kayıt {os.path.basename(base)}"
 else:
     tx_frames, tx_data, tx_payloads = tx.make_sensor_frames(a.paket, seed=a.seed)

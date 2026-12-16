@@ -1,5 +1,7 @@
 kayit,adim,kaynak,fpga,sure_s,tepe,cerceve_beklenen,cerceve_bulunan,crc_dogru,per,bit_hatasi,bit,ber,ebn0_db,cfo_hz,cfo_ppm,sco_ppm
-sentetik_adim1,1,sentetik,mock,1,0.3823,351,350,350,0.0032,0,190400,0,24.22,30.06,0.01227,0.000284
-sentetik_adim2,2,sentetik,mock,1,0.5214,351,351,351,0.000352,0,190944,0,13.93,28.62,0.01168,0.003477
-sentetik_adim3,3,sentetik,mock,1,0.4084,351,350,350,0.0032,0,190400,0,21.62,4901,2,1.999
-sentetik_adim4,4,sentetik,mock,1,0.647,351,350,344,0.02029,6,190400,3.151e-05,8.892,-7352,-3.001,-3.003
+sentetik_adim1,1,sentetik,mock,1,0.408,351,350,350,0.0032,0,190400,0,21.63,4900,2,1.997
+sentetik_adim2,2,sentetik,mock,1,0.5304,351,351,351,0.000352,0,190944,0,13.88,5145,2.1,2.098
+sentetik_adim3,3,sentetik,mock,1,0.6908,351,350,314,0.1057,39,190400,0.0002048,7.937,5394,2.202,2.201
+sentetik_m_adim1,1,sentetik,mock,1,0.4202,351,350,350,0.0032,0,190400,0,21.75,4900,2,1.997
+sentetik_m_adim2,2,sentetik,mock,1,0.5151,351,350,350,0.0032,0,190400,0,14.02,5145,2.1,2.1
+sentetik_m_adim3,3,sentetik,mock,1,0.6728,351,351,322,0.08294,31,190944,0.0001624,8.09,5387,2.199,2.195

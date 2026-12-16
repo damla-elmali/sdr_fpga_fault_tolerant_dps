@@ -3,11 +3,15 @@ analiz.py -- Bir SDR kaydını (gerçek veya sentetik) uçtan uca çözer ve öl
 
 Zincir:  ham I/Q (complex64) -> int16'ya ölçekle -> EŞLEŞMİŞ FİLTRE (FPGA veya bit-doğru model)
          -> zamanlama + CFO + çerçeve yakalama + PLL (python/sdrtmr/rx.py) -> bitler, CRC
-         -> gönderilen bitlerle karşılaştırma (TX tohumu .json'da)
+         -> gönderilen bitlerle karşılaştırma (.json'daki "tx_cerceveler_hex" veya TX tohumu)
+
+Kayıtlar MATLAB ile alınır (matlab/sdr/uydu_b_alici.m, iki ayrı USRP). Aynı analizin MATLAB sürümü
+matlab/sdr/sdr_analiz.m'dir; bu Python sürümünün farkı eşleşmiş filtreyi GERÇEK FPGA'da
+(PYNQ-Z1, --fpga tcp:IP) çalıştırabilmesidir.
 
 Çalıştır:
-  python sdr/analiz.py kayitlar/sentetik_adim4                     # eşleşmiş filtre: bit-doğru model
-  python sdr/analiz.py kayitlar/adim3_20270110_141500 --fpga tcp:192.168.2.99   # gerçek FPGA
+  python sdr/analiz.py ../kayitlar/sentetik_adim2                  # eşleşmiş filtre: bit-doğru model
+  python sdr/analiz.py ../kayitlar/adim1_20270110_141500 --fpga tcp:192.168.2.99   # gerçek FPGA
   python sdr/analiz.py kayitlar/*.npy                              # birden çok kayıt -> ortak tablo
 Üretir:  results/08_sdr/<kayıt>/{spektrum,takimyildiz,goz,senkron}.png, ozet.json
          results/08_sdr/ozet.csv   (her kayıt bir satır; aynı ad tekrar çözülürse satır güncellenir)
@@ -15,7 +19,7 @@ Zincir:  ham I/Q (complex64) -> int16'ya ölçekle -> EŞLEŞMİŞ FİLTRE (FPGA
 Ölçülenler ve nasıl:
   tepe genliği  : max|x| (1.0 = ADC tam ölçeği). > 0.9 ise doyma -> RX kazancını düşürün.
   CFO [Hz]      : kare alma + FFT (kaba, parça başına) + bilinen sembollerle ince düzeltme.
-                  ppm = CFO / fc. Tek cihazda ~0, iki cihazda osilatör farkı.
+                  ppm = CFO / fc. İki ayrı USRP'nin osilatör farkı (birkaç ppm).
   SCO [ppm]     : parça başına zamanlama kestiriminin (tau) zamana göre eğimi.
   Eb/N0 [dB]    : CRC'si doğru çerçevelerde karar sonrası hata vektörü: Eb/N0 ~ 1 / E|y - d|^2.
                   (Üst sınır ~ 35 dB: RRC kesme ISI'ı ve sabit nokta, bkz. 01_parametre_calismasi.)
@@ -33,7 +37,7 @@ from scipy import signal
 from scipy.special import erfc
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ortak import load_capture, tx_waveform, P  # noqa: E402
+from ortak import load_capture, tx_reference, P  # noqa: E402
 from sdrtmr import rx, packet  # noqa: E402
 from sdrtmr.link import open_fpga, filter_iq_blocks  # noqa: E402
 from sdrtmr.plotting import outdir, save, plt, BLUE, ORANGE, AQUA, TEXT2, ROOT  # noqa: E402
@@ -81,7 +85,7 @@ def analyse(path, fpga, fpga_name):
 
     # 3) Alıcı ------------------------------------------------------------------------------
     frames, diag = rx.receive_long(I, Q)
-    wf, tx_frames = tx_waveform(meta.get("tx_n_frames", 16), meta.get("tx_seed", 2026))
+    wf, tx_frames, _, _ = tx_reference(meta)      # .json'daki hex (MATLAB) veya tohum (Python)
     period = len(wf) / fs
     expected = len(iq) / fs / period * len(tx_frames)
     res = {"kayit": name, "adim": meta.get("adim"), "kaynak": meta.get("kaynak"), "fpga": fpga_name,

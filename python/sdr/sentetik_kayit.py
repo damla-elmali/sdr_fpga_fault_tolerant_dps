@@ -1,30 +1,33 @@
 """
-sentetik_kayit.py -- USRP olmadan, adım 1-4 kayıtlarıyla AYNI BİÇİMDE yapay kayıt üretir.
+sentetik_kayit.py -- USRP olmadan, adım 1-3 kayıtlarıyla AYNI BİÇİMDE yapay kayıt üretir.
+(MATLAB karşılığı: matlab/sdr/sentetik_kayit.m -> kayitlar/sentetik_m_adim1..3)
 
 Neden?  (1) analiz.py'yi ve uçtan uca demoyu donanım gelmeden sınamak, (2) gerçek kayıtla
 karşılaştırmak için "bilinen doğru" bir kayıt elde etmek: burada CFO, SCO, gecikme ve Eb/N0'ı
 BİZ seçiyoruz, analiz.py'nin kestirimleri bunlara eşit çıkmalı.
 
 Çalıştır:
-  python sdr/sentetik_kayit.py                                  # 4 senaryo (adım 1-4 benzeri)
+  python sdr/sentetik_kayit.py                                  # 3 senaryo (adım 1-3 benzeri)
   python sdr/sentetik_kayit.py --ebn0 6 --cfo 9000 --sco 3 --ad deneme
 Üretir: kayitlar/sentetik_adim<N>.npy + .json
 
-Senaryolar (gerçekçi değerler):
-  adım 1: tek cihaz, kablo    -> CFO ~ 30 Hz (aynı referans; LO ayar çözünürlüğü), SCO 0, Eb/N0 25 dB
-  adım 2: tek cihaz, kablosuz -> CFO ~ 30 Hz, SCO 0, Eb/N0 14 dB
-  adım 3: iki cihaz, kablo    -> CFO 4.9 kHz (2 ppm @ 2.45 GHz), SCO 2 ppm, Eb/N0 22 dB
-  adım 4: iki cihaz, kablosuz -> CFO -7.4 kHz (-3 ppm), SCO -3 ppm, Eb/N0 9 dB
+Senaryolar (her adımda iki AYRI USRP; aynı cihaz çifti -> benzer ppm farkı):
+  adım 1: kablo + 30 dB zayıflatıcı -> CFO 4.9 kHz (2.0 ppm @ 2.45 GHz), SCO 2.0 ppm, Eb/N0 22 dB
+  adım 2: antenler, 1-3 m          -> CFO 5.15 kHz (2.1 ppm), SCO 2.1 ppm, Eb/N0 14 dB
+  adım 3: zayıf bağlantı (düşük TX kazancı) -> CFO 5.39 kHz (2.2 ppm), SCO 2.2 ppm, Eb/N0 8 dB
+
+Gönderilen çerçeveler .json'a "tx_cerceveler_hex" olarak da yazılır; böylece MATLAB'daki
+sdr_analiz.m de bu kayıtları çözebilir (Python ve MATLAB sensör üreteçleri farklı gürültü üretir).
 """
 import argparse
 
 import numpy as np
 
-from ortak import tx_waveform, save_capture, P
+from ortak import tx_waveform, save_capture, frames_to_hex, P
 from sdrtmr import channel
 
-SCEN = {1: dict(ebn0=25, cfo=30, sco=0.0), 2: dict(ebn0=14, cfo=30, sco=0.0),
-        3: dict(ebn0=22, cfo=4900, sco=2.0), 4: dict(ebn0=9, cfo=-7350, sco=-3.0)}
+SCEN = {1: dict(ebn0=22, cfo=4900, sco=2.0), 2: dict(ebn0=14, cfo=5145, sco=2.1),
+        3: dict(ebn0=8, cfo=5390, sco=2.2)}
 
 
 def make(name, adim, ebn0, cfo, sco, sure, n_frames, seed, rng):
@@ -40,8 +43,9 @@ def make(name, adim, ebn0, cfo, sco, sure, n_frames, seed, rng):
     iq = iq + 0.002 * (1 + 1j)                                # küçük DC kayması (LO sızıntısı)
     save_capture(name, iq.astype(np.complex64),
                  {"adim": adim, "kaynak": "sentetik", "fs": P.FS, "fc": P.FC_DEFAULT, "tx_seed": seed,
-                  "tx_n_frames": n_frames, "overflow": 0,
-                  "gercek": {"ebn0_db": ebn0, "cfo_hz": cfo, "sco_ppm": sco}})
+                  "tx_n_frames": n_frames, "overflow": 0, "uretici": "python",
+                  "gercek": {"ebn0_db": ebn0, "cfo_hz": cfo, "sco_ppm": sco},
+                  "tx_cerceveler_hex": frames_to_hex(frames)})
 
 
 if __name__ == "__main__":

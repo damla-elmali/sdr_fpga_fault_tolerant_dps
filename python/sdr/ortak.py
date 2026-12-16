@@ -1,47 +1,68 @@
 """
-ortak.py -- SDR deney betiklerinin ortak parçaları (USRP-2900 / UHD Python API).
+ortak.py -- SDR kayıtlarının Python tarafındaki ortak parçaları.
+
+USRP'leri artık MATLAB sürer (matlab/sdr/: uydu_a_verici.m, uydu_b_alici.m; iki AYRI USRP-2900).
+Python tarafı kayıtları OKUR ve işler: analiz.py (eşleşmiş filtre gerçek FPGA'da veya bit-doğru
+modelde), 08_uctan_uca_demo.py (TMR + hata enjeksiyonu), sentetik_kayit.py (donanımsız kayıt).
 
 İçerik:
-  * kayıt dosya biçimi  : <ad>.npy (complex64 ham I/Q) + <ad>.json (bütün ayarlar ve TX tohumu)
-  * TX dalga biçimi      : tx_waveform(n_frames, seed) -> sürekli tekrar edilecek çerçeve dizisi
-  * USRP açma/ayar       : open_usrp(), setup_tx(), setup_rx()
-  * TX döngüsü / RX kayıt: tx_loop(), rx_capture()
-
-USRP-2900 hakkında bilinmesi gerekenler (B200 ailesi, UHD sürücüsü):
-  * 1 TX + 1 RX kanalı. TX yalnızca "TX/RX" portundan çıkar; RX "RX2" (veya "TX/RX") portundan alınır.
-    Tek cihazla döngü (Adım 1-2): TX/RX portu -> [zayıflatıcı] -> RX2 portu.
-  * RX girişine en fazla -15 dBm verilebilir. KABLOLU testte MUTLAKA >= 30 dB zayıflatıcı kullanın.
-  * Örnekleme hızı 1 MS/s için ana saat 16 MHz seçilir ("master_clock_rate=16e6"): 16 MHz / 16 = 1 MHz,
-    ondalama (decimation) tam sayı ve CIC süzgeçleri iyi çalışır.
-  * İki ayrı cihazın 40 MHz referans osilatörleri farklıdır (~±2 ppm): bu, alıcıda CFO (2.45 GHz'te
-    ~±10 kHz) ve SCO (saat kayması) olarak görünür. Alıcımız ikisini de düzeltir (docs/faz2/04_bpsk_alici.md).
+  * kayıt dosya biçimi : <ad>.npy (complex64 ham I/Q, 1.0 = ADC tam ölçeği) + <ad>.json (ayarlar)
+                         MATLAB (matlab/sdr/lib/npy_yaz.m, kayit_kaydet.m) aynı biçimi yazar.
+  * TX referansı       : tx_reference(meta) -> kayıttaki vericinin gönderdiği çerçeve bitleri.
+                         .json'da "tx_cerceveler_hex" varsa oradan (MATLAB vericisi), yoksa
+                         tx_seed / tx_n_frames ile Python'un sensör üretecinden.
+  * tx_waveform()      : Python vericisinin dalgası (sentetik kayıtlar ve testler için).
 """
 import json
 import os
 import sys
-import threading
 import time
 
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sdrtmr import params as P, tx  # noqa: E402
+from sdrtmr import params as P, tx, packet  # noqa: E402
 from sdrtmr.plotting import ROOT  # noqa: E402
 
 KAYIT_DIR = os.path.join(ROOT, "kayitlar")          # ham kayıtlar (git'e eklenmez, büyük)
-DEFAULT_ARGS = "type=b200,master_clock_rate=16e6"
 
 
 # ------------------------------------------------------------------ dalga biçimi
 def tx_waveform(n_frames=16, seed=2026, amplitude=0.7):
-    """TX'in sürekli tekrar edeceği dalga: n_frames sensör çerçevesi + boşluklar.
+    """Python vericisinin tekrar edeceği dalga: n_frames sensör çerçevesi + boşluklar.
 
-    Alıcı tarafı aynı tohumla aynı çerçeveleri yeniden üretip bit bit karşılaştırır (BER).
     Döndürür: (complex64 dalga, çerçeve bitleri listesi)
     """
     frames, _, _ = tx.make_sensor_frames(n_frames, seed=seed)
     wf, _ = tx.build_burst_waveform(frames, amplitude=amplitude)
     return wf.astype(np.complex64), frames
+
+
+def frames_to_hex(frames):
+    """Çerçeve bitleri -> hex metin listesi (her çerçeve 640 bit = 160 karakter)."""
+    return [packet.bits_to_bytes(f).hex() for f in frames]
+
+
+def hex_to_frames(hex_list):
+    return [np.unpackbits(np.frombuffer(bytes.fromhex(h), dtype=np.uint8)) for h in hex_list]
+
+
+def tx_reference(meta, amplitude=0.7):
+    """Kaydın vericisinin gönderdiği şey: (dalga, çerçeve bitleri, sensör verisi, yükler).
+
+    MATLAB vericisinin sensör gürültüsü numpy'ninkinden farklıdır (taşınabilir üreteç,
+    matlab/sdr/lib/tasinabilir_randn.m). Bu yüzden MATLAB'ın aldığı kayıtlarda gönderilen
+    çerçeveler .json'a "tx_cerceveler_hex" olarak yazılır ve burada oradan okunur.
+    """
+    if "tx_cerceveler_hex" in meta:
+        frames = hex_to_frames(meta["tx_cerceveler_hex"])
+        wf, _ = tx.build_burst_waveform(frames, amplitude=amplitude)
+        payloads = [packet.parse_body(f[len(packet.SYNC_BITS):])["payload"] for f in frames]
+        data = np.concatenate([np.frombuffer(p, dtype=">i2").reshape(-1, 4) for p in payloads])
+        return wf.astype(np.complex64), frames, data, payloads
+    frames, data, payloads = tx.make_sensor_frames(meta.get("tx_n_frames", 16), seed=meta.get("tx_seed", 2026))
+    wf, _ = tx.build_burst_waveform(frames, amplitude=amplitude)
+    return wf.astype(np.complex64), frames, data, payloads
 
 
 # ------------------------------------------------------------------ dosya biçimi
@@ -66,98 +87,3 @@ def load_capture(path):
     with open(base + ".json", encoding="utf-8") as f:
         meta = json.load(f)
     return iq, meta, base
-
-
-# ------------------------------------------------------------------ USRP
-def open_usrp(args=DEFAULT_ARGS):
-    import uhd  # UHD Python API (PC'de kurulu olmalı: docs/faz2/08_sdr_testleri.md)
-    usrp = uhd.usrp.MultiUSRP(args)
-    print("  cihaz:", usrp.get_pp_string().splitlines()[0] if usrp.get_pp_string() else args)
-    return usrp
-
-
-def setup_tx(usrp, fc, gain, fs=P.FS, antenna="TX/RX"):
-    import uhd
-    usrp.set_tx_rate(fs, 0)
-    usrp.set_tx_freq(uhd.types.TuneRequest(fc), 0)
-    usrp.set_tx_gain(gain, 0)
-    usrp.set_tx_antenna(antenna, 0)
-    print(f"  TX: {usrp.get_tx_rate(0) / 1e6:.3f} MS/s, {usrp.get_tx_freq(0) / 1e9:.6f} GHz, "
-          f"kazanç {usrp.get_tx_gain(0):.1f} dB, port {antenna}")
-    st = uhd.usrp.StreamArgs("fc32", "sc16")
-    st.channels = [0]
-    return usrp.get_tx_stream(st)
-
-
-def setup_rx(usrp, fc, gain, fs=P.FS, antenna="RX2"):
-    import uhd
-    usrp.set_rx_rate(fs, 0)
-    usrp.set_rx_freq(uhd.types.TuneRequest(fc), 0)
-    usrp.set_rx_gain(gain, 0)
-    usrp.set_rx_antenna(antenna, 0)
-    usrp.set_rx_dc_offset(True, 0)       # LO sızıntısından kaynaklanan DC bileşeni otomatik kaldır
-    print(f"  RX: {usrp.get_rx_rate(0) / 1e6:.3f} MS/s, {usrp.get_rx_freq(0) / 1e9:.6f} GHz, "
-          f"kazanç {usrp.get_rx_gain(0):.1f} dB, port {antenna}")
-    st = uhd.usrp.StreamArgs("fc32", "sc16")
-    st.channels = [0]
-    return usrp.get_rx_stream(st)
-
-
-def tx_loop(streamer, wf, stop_event, report_every=5.0):
-    """wf'yi stop_event set edilene kadar kesintisiz tekrar gönder (ayrı iş parçacığında çalıştırılır)."""
-    import uhd
-    md = uhd.types.TXMetadata()
-    md.start_of_burst, md.end_of_burst = True, False
-    spb = streamer.get_max_num_samps()
-    buf = np.ascontiguousarray(wf.reshape(1, -1))
-    sent, t_last = 0, time.time()
-    while not stop_event.is_set():
-        pos = 0
-        while pos < buf.shape[1] and not stop_event.is_set():
-            n = streamer.send(buf[:, pos:pos + spb], md)
-            md.start_of_burst = False
-            pos += n
-            sent += n
-        if time.time() - t_last > report_every:
-            print(f"  TX: {sent / 1e6:.1f} M örnek gönderildi", flush=True)
-            t_last = time.time()
-    md.end_of_burst = True
-    streamer.send(np.zeros((1, 1), dtype=np.complex64), md)
-
-
-def rx_capture(streamer, n_samples, settle=0.3, fs=P.FS):
-    """n_samples ham örnek kaydet. İlk `settle` saniye atılır (AGC/DC düzeltme/LO oturması)."""
-    import uhd
-    n_skip = int(settle * fs)
-    total = n_samples + n_skip
-    cmd = uhd.types.StreamCMD(uhd.types.StreamMode.num_done)
-    cmd.num_samps = total
-    cmd.stream_now = True
-    streamer.issue_stream_cmd(cmd)
-    out = np.empty(total, dtype=np.complex64)
-    md = uhd.types.RXMetadata()
-    spb = streamer.get_max_num_samps()
-    buf = np.zeros((1, spb), dtype=np.complex64)
-    got, overflows = 0, 0
-    while got < total:
-        n = streamer.recv(buf, md, 3.0)
-        if md.error_code == uhd.types.RXMetadataErrorCode.overflow:
-            overflows += 1           # 'O' : PC örnekleri yeterince hızlı alamadı -> kayıtta boşluk olur
-            continue
-        if md.error_code == uhd.types.RXMetadataErrorCode.timeout:
-            raise RuntimeError("RX zaman aşımı: cihaz örnek göndermiyor")
-        if md.error_code != uhd.types.RXMetadataErrorCode.none:
-            raise RuntimeError(f"RX hata: {md.strerror()}")
-        k = min(n, total - got)
-        out[got:got + k] = buf[0, :k]
-        got += k
-    if overflows:
-        print(f"  UYARI: {overflows} taşma (overflow). Kayıtta boşluk olabilir; başka programları kapatın.")
-    return out[n_skip:], overflows
-
-
-def run_tx_in_thread(streamer, wf):
-    stop = threading.Event()
-    th = threading.Thread(target=tx_loop, args=(streamer, wf, stop), daemon=True)
-    th.start()
-    return stop, th
