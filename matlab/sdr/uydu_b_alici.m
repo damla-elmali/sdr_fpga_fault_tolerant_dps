@@ -71,7 +71,23 @@ meta = struct('adim', a.Adim, 'kaynak', 'usrp', 'uretici', 'matlab', 'cihaz', a.
               'overflow', tasma, 'baglanti', baglanti{a.Adim}, 'not', a.Not);
 meta.tx_cerceveler_hex = cerceve_hex(cerceveler);
 taban = kayit_kaydet(ad, iq, meta);
-fprintf('Tepe genliği %.2f (0.1-0.5 iyi, >0.9 doyma, <0.02 zayıf)\n', max(abs(iq)));
+try                                                     % istenen değil, cihazın kullandığı ayarlar
+    bilgi = info(rx);
+    fprintf('Donanımdan okunan ayarlar (info):\n'); disp(bilgi);
+catch e
+    fprintf('info(rx) okunamadı: %s\n', e.message);
+end
+m = sinyal_olc(iq, P);
+if m.sifir
+    fprintf('KAYIT TAMAMEN SIFIR: cihaz örnek göndermedi (USB/sürücü). sdr_kurulum_kontrol çalıştırın.\n');
+elseif m.var
+    fprintf('SİNYAL VAR: x^2 tonu %.1f dB, kaba CFO %+.0f Hz, RMS %.1f dBFS, tepe %.4f\n', ...
+            m.ton_db, m.cfo_hz, m.rms_dbfs, m.tepe);
+else
+    fprintf('SİNYAL YOK: x^2 tonu %.1f dB (<12), RMS %.1f dBFS, tepe %.4f. rx_seviye_tara ile teşhis edin.\n', ...
+            m.ton_db, m.rms_dbfs, m.tepe);
+end
+if m.tepe > 0.9, fprintf('UYARI: tepe %.2f -> ADC doyuyor, RX kazancını 10 dB düşürün.\n', m.tepe); end
 fprintf('Sonraki: sdr_analiz(''%s'')   veya   python sdr/analiz.py ../kayitlar/%s\n', ad, ad);
 end
 
