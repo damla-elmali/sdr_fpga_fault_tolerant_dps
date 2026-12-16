@@ -43,7 +43,7 @@ Her adım bir öncekine **tek bir** yeni bozulma ekler. Bir sorun çıkarsa nere
      Platform B200, seri 31XXXXX, durum Success
    ```
    İki cihazın seri numaralarını not edin. Hangisi Uydu A, hangisi Uydu B, üstlerine etiket yapıştırın.
-3. **İki PC mi, tek PC mi?** En temizi iki ayrı PC'dir (her USRP kendi PC'sinde, gerçek senaryoya en yakın). Tek PC'ye iki USRP de takılabilir. O zaman ya iki ayrı MATLAB penceresi açılır (birinde verici, birinde alıcı), ya da `uydu_b_alici(..., 'TxSeri', '<A>')` ile ikisi tek oturumdan sürülür (bu, `transmitRepeat` destekleyen bir destek paketi sürümü ister).
+3. **İki PC mi, tek PC mi? → İki ayrı PC.** Her USRP kendi PC'sinde, kendi MATLAB'ında. Tek PC'de iki B200 eşzamanlı çalışırken `libusb_session_impl_event_handler_task: LIBUSB_ERROR_CODE -1` görüldü. −1 = `LIBUSB_ERROR_IO`: USB aktarımı yarıda kesildi. İki B200 aynı USB denetleyicisini ve USB bus gücünü paylaşınca bu hata bilinen bir durumdur ([MathWorks, iki B210 tek PC](https://www.mathworks.com/matlabcentral/answers/2182365-transmitting-on-2-different-usrp-b210)). İki PC bu riski tamamen kaldırır ve gerçek senaryoya (iki uydu) karşılık gelir. Tek PC zorunlu kalırsa: her USRP ayrı bir USB 3.0 denetleyicisinde (Aygıt Yöneticisi → Görünüm → Bağlantıya göre aygıtlar), hub yok, mümkünse 6 V harici besleme, verici ve alıcı **iki ayrı MATLAB penceresinde**. `uydu_b_alici(..., 'TxSeri', ...)` (iki cihaz tek oturumda) ilk bağlantı testinde kullanılmaz.
 4. **Ayarlar ve nedenleri** (hepsi `lib/sdr_param.m`, değerler `python/sdrtmr/params.py` ile birebir aynı):
 
 | Ayar | Değer | Neden |
@@ -61,12 +61,17 @@ Her iki PC'de MATLAB'da `cd matlab/sdr` yapın. **Önce verici, sonra alıcı.**
 
 **Adım 1 (kablo + ≥30 dB zayıflatıcı):**
 ```matlab
+% PC-B: verici KAPALIYKEN gürültü tabanı (karşılaştırma için)
+>> rx_seviye_tara('Seri', '<B seri>')
 % PC-A (Uydu A): Enter'a basana kadar gönderir
->> uydu_a_verici('Seri', '<A seri>', 'Kazanc', 40)
-% PC-B (Uydu B): 3 saniyelik kayıt
->> uydu_b_alici('Adim', 1, 'Seri', '<B seri>', 'Kazanc', 20, 'Sure', 3, 'TxKazanc', 40)
+>> uydu_a_verici('Seri', '<A seri>', 'Kazanc', 50)
+% PC-B: kazanç taraması -> "ÖNERİLEN RX KAZANCI: G dB"
+>> rx_seviye_tara('Seri', '<B seri>')
+% PC-B: 3 saniyelik kayıt ve analiz
+>> uydu_b_alici('Adim', 1, 'Seri', '<B seri>', 'Kazanc', G, 'Sure', 3, 'TxKazanc', 50)
 >> sdr_analiz('adim1_<tarih_saat>')
 ```
+**Güç bütçesi (tahmini, B200 belgelerine göre):** B200 TX çıkışı en yüksek kazançta (89.8 dB) yaklaşık +10 dBm'dir, kazançla yaklaşık dB'ye dB düşer. TX 50 dB → yaklaşık −30 dBm, 30 dB zayıflatıcıdan sonra RX girişinde ≈ −60…−70 dBm. RX sınırı −15 dBm. TX tam kazançta bile 30 dB zayıflatıcıyla giriş ≈ −20 dBm'dir, yani zayıflatıcı takılıyken hiçbir TX kazancı alıcıya zarar vermez. RX kazancı giriş gücünü değiştirmez, yalnızca ADC'deki seviyeyi belirler; bu yüzden `rx_seviye_tara` güvenlidir.
 
 **Adım 2 (antenler, 1–3 m):**
 ```matlab
@@ -98,7 +103,7 @@ python sdr/analiz.py ../kayitlar/adim2_<tarih_saat> --fpga tcp:192.168.2.99
 python 08_uctan_uca_demo.py --kayit ../kayitlar/adim2_<tarih_saat> --fpga tcp:192.168.2.99
 ```
 
-**Kazanç ayarı:** `uydu_b_alici` ve `sdr_analiz` "tepe" değerini yazar. 0.1–0.5 arası iyidir. 0.9'un üstü ADC doyması demektir (RX kazancını düşürün). 0.02'nin altı SNR'yi boşa harcar (RX kazancını artırın).
+**Kazanç ayarı:** "tepe" tek başına sinyal olup olmadığını söylemez. Sinyal tam ölçeğin 50 dB altındaysa tepe ≈ 0.005 olur, ekrana `0.00` yazılır ama çerçeveler yine çözülebilir (alıcı önce RMS'i normalize eder). Bu yüzden `uydu_b_alici` ve `rx_seviye_tara` ayrıca **x² tonunu** yazar: BPSK'nın karesi modülasyonu kaldırır, 2·CFO'da keskin bir ton kalır. Yalnız gürültüde ~2–5 dB, BPSK varken > 15 dB. Kayıt için tepe 0.1–0.5 hedeflenir. 0.9'un üstü ADC doyması demektir.
 
 **Verici ne gönderiyor?** 16 sensör paketlik bir dalga (tohum 2026) kesintisiz tekrarlanır: 45.6 ms periyot, ~351 çerçeve/s, faydalı hız ~180 kbit/s. Alıcı aynı tohumla aynı bitleri yeniden üretir ve bit bit karşılaştırır. **`Tohum`, `NCerceve` ve `Fc` iki tarafta aynı olmalı** (varsayılanlar aynıdır). Verici ayrıca `kayitlar/verici_<tarih>.json` dosyasına gönderdiği çerçeveleri ve ayarlarını yazar (iz kaydı).
 
@@ -111,6 +116,7 @@ python 08_uctan_uca_demo.py --kayit ../kayitlar/adim2_<tarih_saat> --fpga tcp:19
 | `sdr_kurulum_kontrol.m` | Araç kutusu ve destek paketi kurulu mu, `findsdru` hangi cihazları görüyor | Donanım günü ilk 5 dakikada kurulum sorunlarını ayırmak |
 | `uydu_a_verici.m` | Sensör → paket → BPSK → RRC dalgası, USRP-A'dan sürekli gönderim | Uydu A ayrı cihaz, ayrı PC |
 | `uydu_b_alici.m` | USRP-B'den kesintisiz ham I/Q kaydı → `kayitlar/<ad>.npy + .json` | Uydu B'nin RF ön ucu. Kayıt, işleme ile ayrılır: aynı kaydı hem MATLAB'da hem gerçek FPGA'da çözebilmek için |
+| `rx_seviye_tara.m` + `lib/sinyal_olc.m` | RX kazanç taraması: seviye, x² tonu, kaba CFO, çerçeve/CRC sayısı, önerilen kazanç. Tek USRP döngüsü teşhisi (`'TxSeri'`) | "Sinyal yok" ile "sinyal çok zayıf görünüyor"u ayırmak |
 | `sdr_analiz.m` | Kayıt → int16 → bit-doğru eşleşmiş filtre → alıcı → BER, CFO, SCO, Eb/N0, grafikler | Python `analiz.py` ile aynı algoritma |
 | `sentetik_kayit.m` | Donanımsız, aynı biçimde kayıt. CFO/SCO/Eb/N0'ı biz seçeriz | Analizin doğruluğunu bilinen cevapla sınamak |
 | `sdr_oz_test.m` | `sentetik_kayit` + `sdr_analiz` + kabul ölçütleri → GEÇTİ/KALDI | Donanım gelmeden önce tek komutla kontrol |
